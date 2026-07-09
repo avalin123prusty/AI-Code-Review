@@ -152,6 +152,13 @@ function App() {
                   </div>
 
                   <div className="card">
+                    <h3>Static Analysis</h3>
+                    <ul>
+                      {review.staticAnalysis?.map((item) => <li key={`${item.rule}-${item.message}`}><strong>{item.tool}</strong> • {item.rule} • {item.severity}: {item.message}</li>)}
+                    </ul>
+                  </div>
+
+                  <div className="card">
                     <h3>Documentation</h3>
                     <ul>
                       {review.documentation?.map((item) => <li key={`${item.kind}-${item.name}`}>{item.kind}: {item.name} — {item.suggestion}</li>)}

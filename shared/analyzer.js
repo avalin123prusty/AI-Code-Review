@@ -45,6 +45,17 @@ export function analyzeCode(code = '', language = 'javascript') {
   if (complexity > 2) {
     recommendations.push('Break large branches and loops into helper functions to improve readability.');
   }
+
+  const staticAnalysis = [];
+  if (code.includes('console.log')) {
+    staticAnalysis.push({ tool: 'custom', severity: 'info', rule: 'no-console', message: 'Console logging is present; consider removing it in production code.' });
+  }
+  if (code.includes('eval(')) {
+    staticAnalysis.push({ tool: 'custom', severity: 'high', rule: 'no-eval', message: 'Avoid eval usage due to security risks.' });
+  }
+  if (code.includes('TODO')) {
+    staticAnalysis.push({ tool: 'custom', severity: 'low', rule: 'todo-comment', message: 'TODO comments should be addressed before release.' });
+  }
   if (functions.length === 0) {
     recommendations.push('Add small reusable functions to make the logic easier to test.');
   }
@@ -73,7 +84,8 @@ export function analyzeCode(code = '', language = 'javascript') {
     },
     issues,
     recommendations,
-    documentation
+    documentation,
+    staticAnalysis
   };
 }
 

@@ -10,4 +10,5 @@ test('analyzeCode reports complexity and recommendations', () => {
   assert.ok(analysis.issues.length >= 1);
   assert.ok(analysis.recommendations.length >= 1);
   assert.ok(analysis.documentation.length >= 1);
+  assert.ok(Array.isArray(analysis.staticAnalysis));
 });
