@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import AuthPanel from './AuthPanel';
 
 const initialCode = `function calculateTotal(items) {
   let total = 0;
@@ -17,6 +18,7 @@ function App() {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState([]);
+  const [user, setUser] = useState(null);
 
   const review = useMemo(() => result, [result]);
 
@@ -82,6 +84,8 @@ function App() {
 
       <main className="grid">
         <section className="panel">
+          <AuthPanel onAuthenticated={setUser} />
+          {user ? <p className="card">Signed in as {user.username}</p> : null}
           <form onSubmit={handleSubmit} className="stack">
             <label>
               <span>Language</span>

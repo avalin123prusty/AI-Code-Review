@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { analyzeCode, fetchRepositorySummary, buildAiReview } from '../shared/analyzer.js';
+import { authenticateUser, registerUser } from '../shared/auth.js';
 
 dotenv.config();
 
@@ -11,6 +12,7 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distPath = path.resolve(__dirname, '../dist');
+const users = [];
 
 app.use(cors());
 app.use(express.json({ limit: '2mb' }));
@@ -33,6 +35,30 @@ app.post('/api/analyze', async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
+  }
+});
+
+app.post('/api/auth/register', (req, res) => {
+  try {
+    const { username, password } = req.body || {};
+    const user = registerUser(users, username, password);
+    res.json({ success: true, user });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+app.post('/api/auth/login', (req, res) => {
+  try {
+    const { username, password } = req.body || {};
+    const user = authenticateUser(users, username, password);
+    if (!user) {
+      return res.status(401).json({ error: 'Invalid credentials.' });
+    }
+
+    res.json({ success: true, user });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
   }
 });
 
