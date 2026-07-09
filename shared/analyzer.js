@@ -89,16 +89,27 @@ export function analyzeCode(code = '', language = 'javascript') {
   };
 }
 
-export async function fetchRepositorySummary(repoUrl) {
+export function parseRepositoryUrl(repoUrl) {
   if (!repoUrl) {
     return null;
   }
   const match = repoUrl.match(/github\.com\/([^/]+)\/([^/]+)/i);
   if (!match) {
+    return null;
+  }
+  return { owner: match[1], repo: match[2] };
+}
+
+export async function fetchRepositorySummary(repoUrl) {
+  if (!repoUrl) {
+    return null;
+  }
+  const parsed = parseRepositoryUrl(repoUrl);
+  if (!parsed) {
     return { error: 'Please provide a valid GitHub repository URL.' };
   }
 
-  const [, owner, repo] = match;
+  const { owner, repo } = parsed;
   const response = await fetch(`https://api.github.com/repos/${owner}/${repo}`);
   if (!response.ok) {
     throw new Error('GitHub repository could not be fetched.');

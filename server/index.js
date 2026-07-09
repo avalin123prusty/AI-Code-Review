@@ -3,7 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { analyzeCode, fetchRepositorySummary, buildAiReview } from '../shared/analyzer.js';
+import { analyzeCode, fetchRepositorySummary, buildAiReview, parseRepositoryUrl } from '../shared/analyzer.js';
 import { authenticateUser, registerUser } from '../shared/auth.js';
 
 dotenv.config();
@@ -92,7 +92,30 @@ app.get('/api/repositories', async (req, res) => {
       return res.json({ repoInfo: null });
     }
     const repoInfo = await fetchRepositorySummary(repoUrl);
-    res.json({ repoInfo });
+    const parsed = parseRepositoryUrl(repoUrl);
+    res.json({ repoInfo, parsed });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.get('/api/repositories/files', async (req, res) => {
+  try {
+    const repoUrl = req.query.repoUrl;
+    if (!repoUrl) {
+      return res.json({ files: [] });
+    }
+    const parsed = parseRepositoryUrl(repoUrl);
+    if (!parsed) {
+      return res.status(400).json({ error: 'Please provide a valid GitHub repository URL.' });
+    }
+
+    const response = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/contents`);
+    if (!response.ok) {
+      return res.status(400).json({ error: 'Unable to load repository contents.' });
+    }
+    const data = await response.json();
+    res.json({ files: Array.isArray(data) ? data.map((entry) => ({ name: entry.name, type: entry.type, path: entry.path, downloadUrl: entry.download_url })) : [] });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

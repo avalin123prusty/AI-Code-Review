@@ -19,6 +19,7 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState([]);
   const [user, setUser] = useState(null);
+  const [repoFiles, setRepoFiles] = useState([]);
 
   const review = useMemo(() => result, [result]);
 
@@ -55,6 +56,20 @@ function App() {
       setResult({ error: error.message });
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function loadRepoFiles(repositoryUrl) {
+    if (!repositoryUrl) {
+      setRepoFiles([]);
+      return;
+    }
+    try {
+      const response = await fetch(`/api/repositories/files?repoUrl=${encodeURIComponent(repositoryUrl)}`);
+      const data = await response.json();
+      setRepoFiles(data.files || []);
+    } catch (error) {
+      setRepoFiles([]);
     }
   }
 
@@ -99,7 +114,11 @@ function App() {
 
             <label>
               <span>Repository URL</span>
-              <input value={repoUrl} onChange={(event) => setRepoUrl(event.target.value)} placeholder="https://github.com/owner/repo" />
+              <input value={repoUrl} onChange={(event) => {
+                const nextValue = event.target.value;
+                setRepoUrl(nextValue);
+                loadRepoFiles(nextValue);
+              }} placeholder="https://github.com/owner/repo" />
             </label>
 
             <label>
@@ -114,6 +133,15 @@ function App() {
 
             <button type="submit" disabled={loading}>{loading ? 'Analyzing...' : 'Run Review'}</button>
           </form>
+
+          {repoFiles.length > 0 ? (
+            <div className="card">
+              <h3>Repository Browser</h3>
+              <ul>
+                {repoFiles.slice(0, 8).map((file) => <li key={file.path}>{file.name} • {file.type}</li>)}
+              </ul>
+            </div>
+          ) : null}
         </section>
 
         <section className="panel">
