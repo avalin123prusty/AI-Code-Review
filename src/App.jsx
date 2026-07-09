@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 const initialCode = `function calculateTotal(items) {
   let total = 0;
@@ -16,8 +16,24 @@ function App() {
   const [repoUrl, setRepoUrl] = useState('');
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [history, setHistory] = useState([]);
 
   const review = useMemo(() => result, [result]);
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem('review-history');
+      if (stored) {
+        setHistory(JSON.parse(stored));
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  }, []);
+
+  useEffect(() => {
+    window.localStorage.setItem('review-history', JSON.stringify(history));
+  }, [history]);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -30,11 +46,28 @@ function App() {
       });
       const data = await response.json();
       setResult(data);
+      if (!data.error) {
+        setHistory((current) => [{ summary: data.summary, language, createdAt: new Date().toISOString() }, ...current].slice(0, 5));
+      }
     } catch (error) {
       setResult({ error: error.message });
     } finally {
       setLoading(false);
     }
+  }
+
+  async function handleFileUpload(event) {
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    const text = await file.text();
+    setCode(text);
+
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    const languageMap = { js: 'javascript', py: 'python', java: 'java', cs: 'csharp' };
+    setLanguage(languageMap[extension] || 'javascript');
   }
 
   return (
@@ -66,6 +99,11 @@ function App() {
             </label>
 
             <label>
+              <span>Upload a file</span>
+              <input type="file" accept=".js,.jsx,.ts,.tsx,.py,.java,.cs,.txt" onChange={handleFileUpload} />
+            </label>
+
+            <label>
               <span>Code Snippet</span>
               <textarea value={code} onChange={(event) => setCode(event.target.value)} rows={20} />
             </label>
@@ -81,6 +119,13 @@ function App() {
                 <div className="card error">{review.error}</div>
               ) : (
                 <>
+                  <div className="card">
+                    <h3>Recent Reviews</h3>
+                    <ul>
+                      {history.map((item) => <li key={`${item.createdAt}-${item.summary}`}>{item.language || 'unknown'} • {new Date(item.createdAt).toLocaleString()} • {item.summary}</li>)}
+                    </ul>
+                  </div>
+
                   <div className="card">
                     <h2>Summary</h2>
                     <p>{review.summary}</p>
